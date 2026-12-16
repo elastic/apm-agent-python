@@ -1,3 +1,3 @@
-FROM docker.elastic.co/wolfi/chainguard-base:latest@sha256:794ec964210baa208f4894f6ecbbcf020d5e3657e8d39451b336658a9cd25474
+FROM docker.elastic.co/wolfi/chainguard-base:latest@sha256:b2de4ffafd771d56cf1f49403b131d89efb8acf61cf99614a8e78751e5be95cf
 ARG AGENT_DIR
 COPY ${AGENT_DIR} /opt/python
