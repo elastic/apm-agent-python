@@ -86,7 +86,9 @@ class ElasticAPMConfig(AppConfig):
         if is_tuple:
             middleware_list = list(middleware_list)
         elif not isinstance(middleware_list, list):
-            logger.debug("%s setting is not of type list or tuple, not autoinserting tracing middleware")
+            logger.debug(
+                "%s setting is not of type list or tuple, not autoinserting tracing middleware", middleware_attr
+            )
             return
         if middleware_list is not None and MIDDLEWARE_NAME not in middleware_list:
             logger.debug("Inserting tracing middleware into settings.%s", middleware_attr)
@@ -140,7 +142,7 @@ def _request_started_handler(client, sender, *args, **kwargs) -> None:
     if "environ" in kwargs:
         url = get_current_url(kwargs["environ"], strip_querystring=True, path_only=True)
         if client.should_ignore_url(url):
-            logger.debug("Ignoring request due to %s matching transaction_ignore_urls")
+            logger.debug("Ignoring request due to %s matching transaction_ignore_urls", url)
             return
         trace_parent = TraceParent.from_headers(
             kwargs["environ"],
@@ -153,7 +155,7 @@ def _request_started_handler(client, sender, *args, **kwargs) -> None:
         fake_environ = {"SCRIPT_NAME": scope.get("root_path", ""), "PATH_INFO": scope["path"], "QUERY_STRING": ""}
         url = get_current_url(fake_environ, strip_querystring=True, path_only=True)
         if client.should_ignore_url(url):
-            logger.debug("Ignoring request due to %s matching transaction_ignore_urls")
+            logger.debug("Ignoring request due to %s matching transaction_ignore_urls", url)
             return
         if "headers" in scope:
             trace_parent = TraceParent.from_headers(scope["headers"])
