@@ -86,7 +86,9 @@ class ElasticAPMConfig(AppConfig):
         if is_tuple:
             middleware_list = list(middleware_list)
         elif not isinstance(middleware_list, list):
-            logger.debug("%s setting is not of type list or tuple, not autoinserting tracing middleware", middleware_attr)
+            logger.debug(
+                "%s setting is not of type list or tuple, not autoinserting tracing middleware", middleware_attr
+            )
             return
         if middleware_list is not None and MIDDLEWARE_NAME not in middleware_list:
             logger.debug("Inserting tracing middleware into settings.%s", middleware_attr)
