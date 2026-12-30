@@ -32,6 +32,7 @@ import pytest  # isort:skip
 
 aiohttp = pytest.importorskip("aiohttp")  # isort:skip
 yarl = pytest.importorskip("yarl")  # isort:skip
+multidict = pytest.importorskip("multidict")  # isort:skip
 
 from elasticapm.conf import constants
 from elasticapm.utils.disttracing import TraceParent
@@ -203,6 +204,31 @@ async def test_trace_parent_propagation_sampled_headers_none(
     else:
         assert trace_parent.tracestate_dict[constants.TRACESTATE.SAMPLE_RATE] == "0"
         assert trace_parent.span_id == transaction.id
+
+
+@pytest.mark.parametrize("make_headers", [dict, list, multidict.CIMultiDictProxy], ids=["dict", "list", "proxy"])
+@pytest.mark.parametrize("sampled", [True, False])
+async def test_caller_headers_are_not_modified(
+    instrument, event_loop, elasticapm_client, waiting_httpserver, sampled, make_headers
+):
+    pairs = [("X-Custom", "1")]
+    if make_headers is dict:
+        headers = dict(pairs)
+    elif make_headers is list:
+        headers = list(pairs)
+    else:
+        headers = multidict.CIMultiDictProxy(multidict.CIMultiDict(pairs))
+    transaction = elasticapm_client.begin_transaction("test")
+    transaction.is_sampled = sampled
+    async with aiohttp.ClientSession() as session:
+        async with session.get(waiting_httpserver.url, headers=headers) as resp:
+            assert resp.status == 204
+    elasticapm_client.end_transaction("MyView")
+
+    sent = waiting_httpserver.requests[0].headers
+    assert sent["X-Custom"] == "1"
+    assert constants.TRACEPARENT_HEADER_NAME in sent
+    assert list(headers if make_headers is list else headers.items()) == pairs
 
 
 @pytest.mark.parametrize(

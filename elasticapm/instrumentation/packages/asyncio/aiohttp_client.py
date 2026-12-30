@@ -67,7 +67,7 @@ class AioHttpClientInstrumentation(AsyncAbstractInstrumentedModule):
             trace_parent = transaction.trace_parent.copy_from(
                 span_id=parent_id, trace_options=TracingOptions(recorded=True)
             )
-            headers = kwargs.get("headers") or {}
+            headers = self._copy_headers(kwargs.get("headers"))
             self._set_disttracing_headers(headers, trace_parent, transaction)
             kwargs["headers"] = headers
             response = await wrapped(*args, **kwargs)
@@ -83,10 +83,17 @@ class AioHttpClientInstrumentation(AsyncAbstractInstrumentedModule):
             span_id=transaction.id, trace_options=TracingOptions(recorded=False)
         )
 
-        headers = kwargs.get("headers") or {}
+        headers = self._copy_headers(kwargs.get("headers"))
         self._set_disttracing_headers(headers, trace_parent, transaction)
         kwargs["headers"] = headers
         return args, kwargs
+
+    def _copy_headers(self, headers):
+        # Late import to avoid ImportErrors
+        from multidict import CIMultiDict
+
+        # aiohttp also accepts read-only mappings and lists of pairs, and the caller may reuse the object
+        return CIMultiDict(headers or {})
 
     def _set_disttracing_headers(self, headers, trace_parent, transaction) -> None:
         trace_parent_str = trace_parent.to_string()
